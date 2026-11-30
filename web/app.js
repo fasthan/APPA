@@ -86,8 +86,8 @@ const state = {
   thresholdGateEnabled: true,
   smoothingMode: "track-mask",
   smoothingEnabled: true,
-  activityThreshold: 0.7,
-  dominanceMargin: 0.15,
+  activityThreshold: 0.2,
+  dominanceMargin: 0.05,
   fallbackGateEnabled: true,
   fallbackMinScore: 0,
   analysisRangeMode: "full",
@@ -96,7 +96,7 @@ const state = {
   offGapFillSeconds: 2.0,
   minOnDurationSeconds: 0.6,
   rmsGateEnabled: true,
-  rmsGateThresholdDb: -55,
+  rmsGateThresholdDb: -48,
   fadeDurationSeconds: 0.5,
   autoGatePreview: true,
   autoGateSegments: [],
@@ -117,7 +117,6 @@ const AUTO_GATE_MIN_SECONDS = 0.5;
 const AUTO_GATE_MERGE_GAP_SECONDS = 0.5;
 const AUTO_GATE_PRE_ROLL_SECONDS = 0.1;
 const AUTO_GATE_RELEASE_SECONDS = 0.25;
-const AUTO_GATE_DOMINANCE_MARGIN = 0.15;
 const AUTO_GATE_TIME_EPSILON = 0.001;
 const AUDIO_GATE_MUTE_EPSILON = 0.001;
 const DISABLED_GATE_KEY = "__disabled__";

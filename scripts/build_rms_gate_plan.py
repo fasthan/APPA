@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from appa_gate_math import compute_gate_plan
+from appa_gate_math import DEFAULT_PARAMS, compute_gate_plan
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,21 +23,21 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--analysis", type=Path, default=DEFAULT_ANALYSIS)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--noise-percentile", type=float, default=20.0)
-    parser.add_argument("--active-percentile", type=float, default=95.0)
-    parser.add_argument("--min-dynamic-range-db", type=float, default=12.0)
-    parser.add_argument("--activity-threshold", type=float, default=0.7)
-    parser.add_argument("--dominance-margin", type=float, default=0.15)
-    parser.add_argument("--fallback-min-score", type=float, default=0.0)
-    parser.add_argument("--rms-gate-dbfs", type=float, default=-55.0)
-    parser.add_argument("--off-gap-fill-seconds", type=float, default=2.0)
-    parser.add_argument("--min-on-seconds", type=float, default=0.6)
-    parser.add_argument("--pre-roll-seconds", type=float, default=0.1)
-    parser.add_argument("--release-seconds", type=float, default=0.25)
+    parser.add_argument("--noise-percentile", type=float, default=DEFAULT_PARAMS["noisePercentile"])
+    parser.add_argument("--active-percentile", type=float, default=DEFAULT_PARAMS["activePercentile"])
+    parser.add_argument("--min-dynamic-range-db", type=float, default=DEFAULT_PARAMS["minDynamicRangeDb"])
+    parser.add_argument("--activity-threshold", type=float, default=DEFAULT_PARAMS["activityThreshold"])
+    parser.add_argument("--dominance-margin", type=float, default=DEFAULT_PARAMS["dominanceMargin"])
+    parser.add_argument("--fallback-min-score", type=float, default=DEFAULT_PARAMS["fallbackMinScore"])
+    parser.add_argument("--rms-gate-dbfs", type=float, default=DEFAULT_PARAMS["rmsGateDbfs"])
+    parser.add_argument("--off-gap-fill-seconds", type=float, default=DEFAULT_PARAMS["offGapFillSeconds"])
+    parser.add_argument("--min-on-seconds", type=float, default=DEFAULT_PARAMS["minOnSeconds"])
+    parser.add_argument("--pre-roll-seconds", type=float, default=DEFAULT_PARAMS["preRollSeconds"])
+    parser.add_argument("--release-seconds", type=float, default=DEFAULT_PARAMS["releaseSeconds"])
     parser.add_argument(
         "--chunk-minutes",
         type=float,
-        default=20.0,
+        default=DEFAULT_PARAMS["chunkMinutes"],
         help=(
             "Recompute noise/active percentile normalization independently "
             "every N minutes instead of once over the whole file. Decision, "

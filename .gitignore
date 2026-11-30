@@ -20,6 +20,7 @@ __pycache__/
 *.log
 
 # Source and proxy media must never be committed.
+/samples/
 *.wav
 *.wave
 *.mp3

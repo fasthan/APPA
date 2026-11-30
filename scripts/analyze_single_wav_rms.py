@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+from appa_gate_math import DEFAULT_PARAMS
+
 
 DEFAULT_SAMPLE_RATE = 8_000
 DEFAULT_WINDOW_SECONDS = 0.2
@@ -180,7 +182,7 @@ def main() -> int:
     parser.add_argument("--sample-rate", type=int, default=DEFAULT_SAMPLE_RATE)
     parser.add_argument("--window-seconds", type=float, default=DEFAULT_WINDOW_SECONDS)
     parser.add_argument("--hop-seconds", type=float, default=DEFAULT_HOP_SECONDS)
-    parser.add_argument("--rms-gate-dbfs", type=float, default=-55.0)
+    parser.add_argument("--rms-gate-dbfs", type=float, default=DEFAULT_PARAMS["rmsGateDbfs"])
     args = parser.parse_args()
 
     input_path = args.input.resolve()
@@ -203,6 +205,7 @@ def main() -> int:
     dynamic_range_db = max(MIN_DYNAMIC_RANGE_DB, active_dbfs - noise_dbfs)
     scores = np.clip((rms_dbfs - noise_dbfs) / dynamic_range_db, 0.0, 1.0)
     passes_rms_gate = rms_dbfs >= args.rms_gate_dbfs
+    passes_activity_threshold = scores >= DEFAULT_PARAMS["activityThreshold"]
     minute_rows = minute_summary(frame_times, rms_dbfs)
 
     summary = {
@@ -219,6 +222,7 @@ def main() -> int:
             "activePercentile": ACTIVE_PERCENTILE,
             "minDynamicRangeDb": MIN_DYNAMIC_RANGE_DB,
             "rmsGateDbfs": args.rms_gate_dbfs,
+            "activityThreshold": DEFAULT_PARAMS["activityThreshold"],
         },
         "performance": {
             "elapsedSeconds": round(elapsed, 3),
@@ -235,6 +239,8 @@ def main() -> int:
         "thresholds": {
             "framesAtOrAboveRmsGate": int(np.count_nonzero(passes_rms_gate)),
             "percentAtOrAboveRmsGate": round(float(np.mean(passes_rms_gate) * 100.0), 3),
+            "framesAtOrAboveActivityThreshold": int(np.count_nonzero(passes_activity_threshold)),
+            "percentAtOrAboveActivityThreshold": round(float(np.mean(passes_activity_threshold) * 100.0), 3),
             "framesAtOrAboveActivityScore070": int(np.count_nonzero(scores >= 0.7)),
             "percentAtOrAboveActivityScore070": round(float(np.mean(scores >= 0.7) * 100.0), 3),
         },

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="오디오 트랙의 음소거 구간과 한국어 전사를 함께 검토합니다." />
+  <title>분석 리뷰 · APPA</title>
+  <link rel="stylesheet" href="./styles.css?v=13" />
+</head>
+<body>
+  <header class="app-bar">
+    <div class="bar-content">
+      <a id="review-home" class="brand" href="/" aria-label="APPA 메인">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        APPA
+      </a>
+      <span class="bar-divider" aria-hidden="true"></span>
+      <span id="bar-location" class="bar-location">분석 리뷰</span>
+      <a class="back-link" href="/" data-local-review>멀티트랙 게이트 랩</a>
+      <a id="shared-search" class="back-link" href="#transcript-title" hidden>대사 검색</a>
+    </div>
+  </header>
+
+  <main class="review">
+    <div class="page-heading">
+      <h1 id="review-title">분석 리뷰</h1>
+      <p id="review-description">원본의 RMS를 분석하고 게이트를 조정한 뒤, 활성 구간의 대사를 전사하세요.</p>
+    </div>
+
+    <section class="source-panel" aria-labelledby="source-title" data-local-review>
+      <h2 id="source-title" class="stage-title">1. RMS 분석</h2>
+      <form id="analysis-form" class="source-form">
+        <label class="field field-source">
+          <span>원본 오디오</span>
+          <select id="source" required disabled><option value="">원본을 불러오는 중</option></select>
+        </label>
+        <fieldset class="preset-field">
+          <legend>분석 범위</legend>
+          <div class="segmented" aria-label="분석 범위 설정">
+            <button type="button" data-preset="full" aria-pressed="true" disabled>전체</button>
+            <button type="button" data-preset="sample" aria-pressed="false" disabled>31분</button>
+            <button type="button" data-preset="custom" aria-pressed="false" disabled>직접 지정</button>
+          </div>
+        </fieldset>
+        <div class="time-fields">
+          <label class="field field-time">
+            <span>시작</span>
+            <input id="range-start" type="text" inputmode="text" spellcheck="false" placeholder="00:00:00" disabled />
+          </label>
+          <label class="field field-time">
+            <span>끝</span>
+            <input id="range-end" type="text" inputmode="text" spellcheck="false" placeholder="00:00:00" disabled />
+          </label>
+        </div>
+        <button id="analyze" class="button primary" type="submit" disabled>RMS 분석</button>
+      </form>
+      <div class="source-foot">
+        <span id="source-detail"></span>
+        <div class="source-feedback">
+          <span id="analysis-status" class="status-text" role="status" aria-live="polite">원본 목록을 불러오는 중입니다.</span>
+          <button id="open-full" class="full-shortcut" type="button" hidden>전체 분석 열기</button>
+        </div>
+      </div>
+      <progress id="analysis-progress" class="progress" max="1" value="0" aria-label="분석 진행률" hidden></progress>
+    </section>
+
+    <section class="panel gate-panel" aria-labelledby="gate-title" data-local-review>
+      <div class="panel-heading gate-heading">
+        <div>
+          <h2 id="gate-title">2. 게이트 조정</h2>
+          <p id="gate-status" class="status-text" role="status" aria-live="polite">RMS 분석이 준비되면 게이트를 조정할 수 있습니다.</p>
+        </div>
+        <div id="gate-actions" class="gate-actions" hidden>
+          <button id="gate-restore" class="button" type="button" hidden>적용값으로 되돌리기</button>
+          <button id="gate-defaults" class="button" type="button">기본값</button>
+          <button id="gate-apply" class="button primary" type="button" disabled>게이트 적용</button>
+        </div>
+      </div>
+      <div id="gate-controls" class="gate-controls" hidden>
+        <fieldset id="gate-fields" class="gate-fields" disabled>
+          <legend class="screen-reader-only">게이트 설정 변경값</legend>
+          <div id="gate-basic" class="gate-grid"></div>
+          <details class="gate-advanced">
+            <summary>정규화·구간 세부 설정</summary>
+            <div id="gate-advanced" class="gate-grid"></div>
+          </details>
+        </fieldset>
+        <details class="gate-applied">
+          <summary id="gate-applied-summary">현재 적용값</summary>
+          <dl id="gate-applied-values" class="gate-applied-values"></dl>
+        </details>
+        <details class="gate-help">
+          <summary>주요 설정 도움말</summary>
+          <ul>
+            <li>활동 임계값은 0–1로 정규화한 활동 점수에서 발화 후보로 볼 최소값입니다.</li>
+            <li>우세 차이는 같은 시점의 최고 점수에 얼마나 가까운 트랙까지 함께 활성화할지 정합니다.</li>
+            <li>최소 RMS는 절대 음량 기준입니다. 판정 후 적용은 후보를 거르고, 정규화 전 적용은 낮은 음량을 점수 기준 계산에서도 제외합니다.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <section class="panel overlap-demo" id="overlap-demo" aria-labelledby="overlap-demo-title" hidden>
+      <div class="panel-heading overlap-demo-heading">
+        <div>
+          <h2 id="overlap-demo-title">Gemini 4 Hydrogen 마이크 누음 검토</h2>
+          <p id="overlap-demo-status" class="status-text" role="status"></p>
+        </div>
+        <div class="overlap-demo-actions">
+          <button id="overlap-demo-run" class="button primary" type="button">저장된 판정 불러오기</button>
+          <button id="overlap-demo-live" class="button secondary" type="button" aria-describedby="overlap-demo-live-note" hidden>기존 구간 새 청취</button>
+          <button id="overlap-demo-live-missing" class="button secondary" type="button" aria-describedby="overlap-demo-live-note" hidden>추가 구간 RMS 포함 새 청취</button>
+          <button id="overlap-demo-retry" class="button secondary" type="button" aria-describedby="overlap-demo-live-note" hidden>실패한 구간만 새 청취</button>
+        </div>
+      </div>
+      <p id="overlap-demo-live-note" class="overlap-demo-source" hidden>새 청취는 선택한 구간의 마이크별 오디오와 원음 RMS(dBFS)를 Gemini 4 Hydrogen에 보냅니다.</p>
+      <div id="overlap-demo-overview" class="overlap-demo-overview" hidden>
+        <p id="overlap-demo-counts" class="status-text"></p>
+        <div id="overlap-demo-filters" class="overlap-demo-filters" role="group" aria-label="검토 구간 보기" hidden>
+          <button class="filter" data-case-scope="all" aria-pressed="true" type="button">전체</button>
+          <button class="filter" data-case-scope="baseline" aria-pressed="false" type="button">기존</button>
+          <button class="filter" data-case-scope="supplemental" aria-pressed="false" type="button">추가</button>
+        </div>
+      </div>
+      <ol id="overlap-demo-cases" class="overlap-demo-cases" aria-label="검토할 구간"></ol>
+    </section>
+
+    <div class="review-grid">
+      <section class="panel timeline-panel" aria-labelledby="timeline-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="timeline-title">트랙 타임라인</h2>
+            <p id="session-range">원본 시간 기준</p>
+          </div>
+          <div class="legend" aria-label="게이트 범례">
+            <span><i class="legend-enabled" aria-hidden="true"></i>활성</span>
+            <span><i class="legend-muted" aria-hidden="true"></i>음소거</span>
+          </div>
+        </div>
+        <div class="panel-empty" id="timeline-empty">
+          <strong>분석할 구간을 준비하고 있습니다.</strong>
+          <p>준비되면 원본 트랙의 파형과 게이트 결과가 여기에 표시됩니다.</p>
+        </div>
+        <div id="timeline-workspace" hidden>
+          <div class="transport">
+            <div class="transport-buttons">
+              <button id="back-five" class="button icon-button" title="5초 뒤로" type="button" aria-label="5초 뒤로">−5</button>
+              <button id="play" class="button play-button" type="button" aria-label="재생">
+                <span id="play-icon" class="play-icon" aria-hidden="true"></span>
+                <span id="play-label">재생</span>
+              </button>
+              <button id="forward-five" class="button icon-button" title="5초 앞으로" type="button" aria-label="5초 앞으로">+5</button>
+              <output id="clock" class="clock" aria-label="현재 원본 시간" aria-live="off">00:00:00.000</output>
+            </div>
+            <label class="gate-switch">
+              <input id="audition-gate" type="checkbox" checked />
+              게이트 미리 듣기
+            </label>
+          </div>
+          <div id="overlap-demo-preview" class="overlap-demo-preview" hidden>
+            <p id="overlap-demo-preview-status" role="status"></p>
+            <div class="overlap-demo-preview-actions" aria-label="구간 비교 재생">
+              <button id="overlap-demo-preview-a" class="button compact" type="button" aria-label="A 기존 게이트 재생" aria-pressed="false">A 재생</button>
+              <button id="overlap-demo-preview-b" class="button compact" type="button" aria-label="B Hydrogen 판정 재생" aria-pressed="false">B 재생</button>
+              <button id="overlap-demo-close" class="button compact" type="button">비교 닫기</button>
+            </div>
+          </div>
+          <div class="timeline">
+            <div class="ruler-row">
+              <span>원본 시간</span>
+              <div id="ruler" class="ruler" aria-hidden="true"></div>
+            </div>
+            <div id="tracks" class="track-list"></div>
+          </div>
+          <div class="scrub-row">
+            <label class="screen-reader-only" for="scrub">재생 위치</label>
+            <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" />
+          </div>
+          <div class="timeline-foot">
+            <div class="view-shift" aria-label="타임라인 보기 이동">
+              <button id="previous-view" class="button compact" type="button" aria-label="이전 시간대">이전</button>
+              <output id="view-range" class="view-range"></output>
+              <button id="next-view" class="button compact" type="button" aria-label="다음 시간대">다음</button>
+            </div>
+            <div class="zoom" aria-label="타임라인 배율">
+              <button id="zoom-out" class="button icon-button compact" type="button" aria-label="축소">−</button>
+              <output id="zoom-level" aria-label="현재 배율">1×</output>
+              <button id="zoom-in" class="button icon-button compact" type="button" aria-label="확대">+</button>
+            </div>
+          </div>
+          <p id="playback-status" class="playback-status" role="status" aria-live="polite" hidden></p>
+          <section class="interval-panel" aria-labelledby="interval-title">
+            <h3 id="interval-title">적용된 트랙 구간</h3>
+            <div id="interval-summary" class="interval-summary"></div>
+            <details id="interval-details" class="interval-details">
+              <summary>원본 시간으로 구간 보기</summary>
+              <div class="interval-controls">
+                <label class="field"><span>트랙</span><select id="interval-track"></select></label>
+                <label class="field"><span>구간</span><select id="interval-kind">
+                  <option value="all">전체</option>
+                  <option value="enabled">활성</option>
+                  <option value="muted">음소거</option>
+                </select></label>
+                <nav id="interval-pages" class="interval-pages" aria-label="트랙 구간 페이지" hidden>
+                  <span id="interval-page-range" role="status"></span>
+                  <button id="interval-previous" class="button compact" type="button" aria-controls="interval-list">이전</button>
+                  <button id="interval-next" class="button compact" type="button" aria-controls="interval-list">다음</button>
+                </nav>
+              </div>
+              <p id="interval-empty" class="status-text" hidden>선택한 유형의 구간이 없습니다.</p>
+              <ol id="interval-list" class="interval-list" aria-label="원본 시간 기준 트랙 구간"></ol>
+            </details>
+          </section>
+        </div>
+      </section>
+
+      <aside class="panel transcript-panel" aria-labelledby="transcript-title">
+        <div class="panel-heading transcript-heading">
+          <div>
+            <h2 id="transcript-title" tabindex="-1">3. 대사 전사</h2>
+            <p id="transcript-summary">한국어 음성 인식</p>
+          </div>
+          <button id="transcribe" class="button secondary" type="button" data-local-review disabled>전사 시작</button>
+        </div>
+        <div id="transcript-controls" class="transcript-controls">
+          <label class="field">
+            <span id="transcript-query-label" class="screen-reader-only">대사 검색</span>
+            <input id="query" type="search" placeholder="대사 검색" disabled />
+          </label>
+          <div class="transcript-search-options">
+            <label class="field"><span>검색 단위</span>
+              <select id="transcript-search-mode" disabled><option value="cue">대사 구간</option><option value="detail">세부 구간 (어절)</option></select>
+            </label>
+            <label class="field"><span>최소 RMS (dBFS)</span>
+              <input id="transcript-search-rms" type="number" min="-120" max="0" step="any" inputmode="text" placeholder="제한 없음" aria-describedby="transcript-search-status" disabled />
+            </label>
+          </div>
+          <p id="transcript-search-status" class="status-text overlap-note" role="status" hidden></p>
+          <div id="track-filters" class="track-filters" aria-label="전사 트랙 필터"></div>
+          <p id="overlap-status" class="status-text overlap-note" role="status" hidden>다른 마이크와 겹치는 대사를 확인하는 중입니다.</p>
+          <p id="overlap-description" class="status-text overlap-note" hidden>시간과 문구가 겹치는 후보를 모두 연결합니다. 다른 대사를 거쳐 연결된 후보도 같은 묶음에 있으며, 순위는 각 대사의 직접 겹침 구간 RMS로 매깁니다.</p>
+        </div>
+        <div id="transcript-wait" class="transcript-wait">
+          <p id="transcript-status" class="status-text" role="status" aria-live="polite">분석 구간이 준비되면 한국어 전사를 시작할 수 있습니다.</p>
+          <progress id="transcript-progress" class="progress" max="1" value="0" aria-label="전사 진행률" hidden></progress>
+        </div>
+        <nav id="transcript-pages" class="transcript-pages" aria-label="대사 목록 페이지" hidden>
+          <span id="transcript-page-range" role="status" aria-live="polite"></span>
+          <button id="transcript-previous" class="button compact" type="button" aria-controls="transcript-list">이전</button>
+          <button id="transcript-next" class="button compact" type="button" aria-controls="transcript-list">다음</button>
+        </nav>
+        <ol id="transcript-list" class="transcript-list" aria-label="대사 목록" hidden></ol>
+        <p class="transcript-note"><span id="transcript-method">각 트랙의 활성 구간만 잘라 음성 인식합니다.</span> 화자 이름은 원본 마이크 트랙을 따릅니다.</p>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="./app.js?v=32"></script>
+</body>
+</html>

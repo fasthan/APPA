@@ -1,3 +1,4 @@
+kiwipiepy==0.25.1
 matplotlib==3.11.1
 numpy==2.5.0
 py-ptsl @ git+https://github.com/iluvcapra/py-ptsl.git@23113d8e7bd859f9158418030a0ac2906ef342d2

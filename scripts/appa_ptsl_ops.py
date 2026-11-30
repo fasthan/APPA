@@ -320,19 +320,10 @@ def export_track_events(engine, track_name: str) -> list[dict]:
     export.include_track_edls()
     export.selected_tracks_only()
     export.time_type("samples")
-    events = []
-    for line in export.export_string().splitlines():
-        if not line.rstrip().endswith(("Muted", "Unmuted")):
-            continue
-        columns = [column.strip() for column in line.split("\t")]
-        events.append(
-            {
-                "start": int(columns[-4]),
-                "end": int(columns[-3]),
-                "muted": columns[-1] == "Muted",
-            }
-        )
-    return events
+    for name, events in parse_track_edls(export.export_string()).items():
+        if normalize_name(name) == normalize_name(track_name):
+            return [{key: event[key] for key in ("start", "end", "muted")} for event in events]
+    return []
 
 
 def verify_events(events: list[dict], segments: list[dict]) -> None:

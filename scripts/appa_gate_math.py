@@ -14,10 +14,10 @@ import numpy as np
 DEFAULT_NOISE_PERCENTILE = 20.0
 DEFAULT_ACTIVE_PERCENTILE = 95.0
 DEFAULT_MIN_DYNAMIC_RANGE_DB = 12.0
-DEFAULT_ACTIVITY_THRESHOLD = 0.7
-DEFAULT_DOMINANCE_MARGIN = 0.15
+DEFAULT_ACTIVITY_THRESHOLD = 0.2
+DEFAULT_DOMINANCE_MARGIN = 0.05
 DEFAULT_FALLBACK_MIN_SCORE = 0.0
-DEFAULT_RMS_GATE_DBFS = -55.0
+DEFAULT_RMS_GATE_DBFS = -48.0
 DEFAULT_OFF_GAP_FILL_SECONDS = 2.0
 DEFAULT_MIN_ON_SECONDS = 0.6
 DEFAULT_PRE_ROLL_SECONDS = 0.1
@@ -68,7 +68,10 @@ def normalize_scores(
     noise_db = percentile(reference, noise_percentile)
     active_db = percentile(reference, active_percentile)
     dynamic_range_db = max(min_dynamic_range_db, active_db - noise_db)
-    scores = np.clip((rms_dbfs - noise_db) / dynamic_range_db, 0.0, 1.0)
+    if dynamic_range_db == 0:
+        scores = (rms_dbfs > noise_db).astype(np.float64)
+    else:
+        scores = np.clip((rms_dbfs - noise_db) / dynamic_range_db, 0.0, 1.0)
     return scores, {
         "noiseDbfs": round(noise_db, 3),
         "activeDbfs": round(active_db, 3),

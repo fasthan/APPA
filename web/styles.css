@@ -771,3 +771,5 @@ canvas.waveform {
     flex-direction: column;
   }
 }
+
+.review-link { color: #f7d577; font-weight: 600; text-underline-offset: 0.2em; }
