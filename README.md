@@ -1,20 +1,26 @@
 # APPA (Audio Production Pipeline Agent)
 
-APPA는 여러 핀 마이크로 녹음한 오디오에서 발화 구간을 찾고, 대사를 검색하고, 다른 마이크에 새어 들어온 소리를 검토하는 로컬 도구입니다. 웹 리뷰에서 RMS 게이트를 조정한 뒤 활성 구간만 전사할 수 있습니다. Pro Tools에서는 별도 게이트 도구로 컷과 음소거를 적용할 수 있습니다.
+## 프로젝트 개요
 
-처음 프로젝트를 살펴본다면 [개발 현황과 처리 흐름](docs/development.md)에서 작업 순서, 각 판단의 기준, 결과가 저장되는 위치를 확인하세요.
+APPA는 방송 멀티트랙 녹음의 반복적인 오디오 프렙을 자동화하는 프로토타입입니다. 전체 녹음은 RMS로 빠르게 정리하고, 활성 구간의 대사는 검색할 수 있게 전사합니다. 누음이나 동시 발화처럼 맥락을 들어야 하는 구간은 AI가 검토를 돕고, 최종 편집 판단은 오디오 작업자가 내립니다.
 
-이 저장소에는 저작권 및 개인정보 보호를 위해 원본 WAV, 프록시 오디오, Pro Tools 세션, BSS 결과와 분석 캐시를 포함하지 않습니다.
+## 3단계 오디오 프렙
 
-## 주요 기능
+1. **Rough Edit · 무음 구간 1차 정리** — 마이크별 RMS를 상대 활동 점수로 바꾸고, 같은 시점의 트랙 간 점수를 비교해 활성·음소거 구간을 찾습니다. Pro Tools 공식 스크립팅 SDK(PTSL)로 별도 결과 트랙에 클립을 배치하고 음소거를 적용한 뒤 배치 결과를 검증합니다.
+2. **STT + RMS · 대사 그룹화와 검색** — 게이트가 열린 구간을 로컬 `whisper.cpp`로 한국어 전사하고, 원본 타임스탬프와 대사·시각이 확인된 어절의 RMS를 저장합니다. 시간과 문구가 겹치는 대사를 묶고, 겹친 구간의 RMS로 대표 후보를 정합니다. 웹에서 인물(마이크 트랙), Kiwi 형태소 기반 검색어, 최소 RMS를 조합해 해당 시점의 오디오를 들을 수 있습니다.
+3. **AI Fine Edit · 예외 구간 청취 검토** — 선별한 짧은 구간을 Gemini 4 Hydrogen이 마이크별로 듣고, 직접 발화·누음·동시 발화와 살릴 반응을 구분해 유지 또는 음소거를 제안합니다. 작업자는 웹 리뷰에서 판단 근거를 읽고 기존 게이트와 AI 제안을 A/B로 비교합니다.
 
-- 복수 오디오 트랙 동기 재생 및 waveform 탐색
-- 20분 단위 타임라인 이동, zoom, seek, selection
-- 트랙별 RMS activity score와 상대 dominance 기반 발화 후보 검출
-- threshold, off-gap fill, minimum-on duration, RMS gate 조정
-- enable/disable 전환 구간의 fade-in/fade-out 미리듣기
-- 선택 구간 CPU BSS(AuxIVA, ILRMA, FastMNMF) 분석 및 캐시
-- segment JSON 내보내기
+## 코드 구성
+
+| 영역 | 주요 코드 | 역할 |
+| --- | --- | --- |
+| RMS 게이트 | [RMS 추출](scripts/appa_rms_decode.py) · [게이트 계산](scripts/appa_gate_math.py) | 음량 측정, 트랙별 정규화, 활성·음소거 구간 산출 |
+| Pro Tools 연동 | [게이트 서버](scripts/serve_ptsl_gate.py) · [PTSL 작업](scripts/appa_ptsl_ops.py) | 세션·트랙 인식, 결과 트랙의 클립 배치·음소거 및 검증 |
+| 전사·그룹화·검색 | [STT](scripts/appa_review_stt.py) · [겹치는 대사 그룹화](scripts/appa_review_overlap.py) · [한국어 검색](scripts/appa_review_search.py) | 원본 시각과 RMS 기록, 겹치는 대사 묶기, 검색 조건 처리 |
+| Gemini 청취 | [모델 요청](scripts/appa_review_listen.py) · [검토 사례](scripts/appa_review_overlap_demo.py) | 마이크별 청취 요청, 판정 검증, A/B 재생에 쓸 음소거 구간 생성 |
+| 검토 화면 | [웹 리뷰](web/review/) · [웹 서버](scripts/serve_web.py) | 멀티트랙 파형·동기 재생, 대사 검색, A/B 재생 및 로컬 공유 |
+
+세부 처리 기준과 데이터 저장 위치는 [개발 문서](docs/development.md)에서 확인할 수 있습니다. 원본 WAV, 프록시 오디오, Pro Tools 세션과 생성된 분석·판정 데이터는 로컬에 보관합니다.
 
 ## 실행 환경
 
@@ -139,13 +145,6 @@ python scripts/apply_rms_gate_plan_to_protools.py --apply
 ```
 
 두 번째 명령은 계획 JSON을 읽고 트랙별 음소거 구간 수를 출력합니다. 세 번째 명령은 Pro Tools에 연결하여 미리 준비한 `APPA_PTSL_ALL_01`~`04` 대상 트랙의 클립을 계획대로 교체하고 결과를 검증합니다.
-
-## 프로젝트 구조
-
-```text
-web/         브라우저 UI
-scripts/     프록시, waveform, RMS, BSS 분석 및 로컬 서버
-```
 
 ## 현재 범위
 
